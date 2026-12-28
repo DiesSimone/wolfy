@@ -60,20 +60,48 @@ client.on(Events.InteractionCreate, async interaction => {
         await interaction.reply('Stop distrubing me, you filthy human.');
     } else if (interaction.commandName === 'wolfy') {
         await interaction.reply('Thinking...');
-
         const text = interaction.options.getString('text', true);
-        const reply = await contactWolfy(text);
-
-        await interaction.editReply(reply);
-
+        const reply = await contactWolfy(text)
+        await sendLongReply(interaction, reply)
     } else if (interaction.commandName === 'research') {
         await interaction.reply('Thinking...');
-
         const text = interaction.options.getString('text', true);
         const reply = await research(text);
-
         await interaction.editReply(reply);
     }
 });
+
+async function sendLongReply(interaction, text) {
+    const chunks = await splitReport(text);
+
+     for (let index = 0; index < chunks.length; index++) {
+        const chunk = chunks[index];
+
+        if (index === 0) {
+            await interaction.editReply(chunk);
+        } else {
+            await interaction.channel.send(chunk);
+        }
+    }
+}
+
+async function splitReport(text) {
+    const chunks = [];
+
+    while (text.length > 2000) {
+        let end = text.lastIndexOf('\n', 2000);
+        if (end < 1000) end = text.lastIndexOf(' ', 2000);
+        if (end < 1000) end = 2000;
+
+        const previous = text.charCodeAt(end - 1);
+        if (previous >= 0xD800 && previous <= 0xDBFF) end--;
+
+        chunks.push(text.slice(0, end));
+        text = text.slice(end);
+    }
+
+    if (text) chunks.push(text);
+    return chunks;
+}
 
 client.login(TOKEN);
