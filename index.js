@@ -1,6 +1,15 @@
 import 'dotenv/config'
-import { REST, Routes } from 'discord.js'
-import { Client, Events, GatewayIntentBits } from 'discord.js'
+import {
+    REST,
+    Routes,
+    Client,
+    Events,
+    GatewayIntentBits,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    MessageFlags,
+} from 'discord.js'
 import { contactWolfy } from './deepseek.js'
 import { research } from './exa.js'
 const TOKEN = process.env.TOKEN
@@ -32,6 +41,11 @@ const commands = [
             required: true,
         },
         ]
+    },
+    {
+        name: 'trap',
+        description: 'Will you survive or perish?'
+
     }
 ];
 
@@ -54,6 +68,26 @@ client.on(Events.ClientReady, readyClient => {
 });
 
 client.on(Events.InteractionCreate, async interaction => {
+    if (interaction.isButton()) {
+        const [game, playerId, door] = interaction.customId.split(':');
+        if (game !== 'trap') return;
+
+        if (interaction.user.id !== playerId) {
+            await interaction.reply({
+                content: 'This is not your game.',
+                flags: MessageFlags.Ephemeral,
+            });
+            return;
+        }
+
+        await interaction.update({
+            content: `You chose Door ${door}.`,
+            components: [],
+        });
+
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
 
     if (interaction.commandName === 'ping') {
@@ -68,13 +102,33 @@ client.on(Events.InteractionCreate, async interaction => {
         const text = interaction.options.getString('text', true);
         const reply = await research(text);
         await interaction.editReply(reply);
+    } else if (interaction.commandName === 'trap') {
+        const row = new ActionRowBuilder();
+        const winningDoor = getRandomInt(1,3)
+        for (let door = 1; door <= 3; door++) {
+            const button = new ButtonBuilder()
+                .setCustomId(`trap:${interaction.user.id}:${door}`)
+                .setLabel(`Door ${door}`)
+                .setStyle(ButtonStyle.Primary);
+
+            row.addComponents(button);
+        }
+
+        await interaction.reply({
+            content: 'Choose a door.',
+            components: [row],
+        });
     }
 });
+
+function getRandomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
 async function sendLongReply(interaction, text) {
     const chunks = await splitReport(text);
 
-     for (let index = 0; index < chunks.length; index++) {
+    for (let index = 0; index < chunks.length; index++) {
         const chunk = chunks[index];
 
         if (index === 0) {

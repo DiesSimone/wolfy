@@ -7,6 +7,7 @@ export async function research(query) {
     console.log("searching right up!")
     try {
       const { answer, citations } = await exa.answer(query);
+      console.log(answer)
       return answer
     } catch (error) {
       return "There has been an error: " + error

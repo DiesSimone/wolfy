@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import 'dotenv/config'
+import { buildWolfyMessages } from './personality.js';
 
 const openai = new OpenAI({
   baseURL: 'https://api.deepseek.com',
@@ -10,9 +11,7 @@ export async function contactWolfy(prompt) {
   console.log("Chatting active")
   try {
     const completion = await openai.chat.completions.create({
-      messages: [
-        { role: "system", content: "You are LUPOS greatest weapon called Wolfy." },
-        { role: "user", content: prompt }],
+      messages: buildWolfyMessages(prompt),
       model: "deepseek-flash",
       thinking: { "type": "enabled" },
       reasoning_effort: "high",
